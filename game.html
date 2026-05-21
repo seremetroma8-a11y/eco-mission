@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Эко-Миссия: Очистка Океана</title>
+
+    <!-- Автоматически подключаем библиотеку из интернета (ничего скачивать не нужно) -->
+    <script src="https://jsdelivr.net"></script>
+
+    <style>
+        body {
+            background-color: #12161c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            border: 4px solid #1a222d;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            outline: none;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Холст игры -->
+    <canvas id="gameCanvas" data-processing-target="gameCanvas"></canvas>
+
+    <!-- Весь ваш код с Khan Academy -->
+    <script type="application/processing" data-processing-target="gameCanvas">
+        // =======================================================
+        // ЛАБА №3 (ЯРКИЙ ОКЕАН С АНИМАЦИЕЙ ВОЛН). ВЫПОЛНИЛ: ИВАНОВ И.
+        // =======================================================
+
+        var sostoyanie = 0;
+        var i, j;
+
+        // Время для анимации волн
+        var vremya = 0;
+
+        // Переменные корабля
+        var korablX = 200;
+        var korablY = 200;
+        var korablUgol = 0;
+
+        // Переменные нефти
+        var vsegoNefti = 15;
+        var sobranoNefti = 0;
+        var pyatnaX = [];
+        var pyatnaY = [];
+        var pyatnaRazmer = [];
+        var pyatnaAktivno = [];
+
+        // Переменные препятствий (Рифы)
+        var vsegoRifov = 4;
+        var rifX = [];
+        var rifY = [];
+        var rifRazmer = 12;
+
+        // Кнопка
+        var knopkaX = 110;
+        var knopkaY = 250;
+        var knopkaW = 180;
+        var knopkaH = 45;
+
+        void setup() {
+            size(400, 400);
+            noStroke();
+            PFont pFont = createFont("Arial", 14, true);
+            textFont(pFont);
+        }
+
+        void nacheloIgri() {
+            sobranoNefti = 0;
+            korablX = 200;
+            korablY = 200;
+            korablUgol = 0;
+
+            pyatnaX = []; pyatnaY = []; pyatnaRazmer = []; pyatnaAktivno = [];
+            rifX = []; rifY = [];
+
+            for (i = 0; i < vsegoNefti; i++) {
+                pyatnaX.push(random(30, 370));
+                pyatnaY.push(random(40, 360));
+                pyatnaRazmer.push(random(12, 26));
+                pyatnaAktivno.push(true);
+            }
+
+            for (j = 0; j < vsegoRifov; j++) {
+                var rX = random(40, 360);
+                var rY = random(40, 360);
+                while (dist(200, 200, rX, rY) < 60) {
+                    rX = random(40, 360);
+                    rY = random(40, 360);
+                }
+                rifX.push(rX);
+                rifY.push(rY);
+            }
+
+            sostoyanie = 1;
+        }
+
+        // Функция отрисовки яркого океана с живыми волнами
+        void risuyYarkiyOkean() {
+            background(10, 115, 160);
+
+            pushStyle();
+            noStroke();
+
+            fill(255, 255, 255, 12);
+
+            var volnaY1 = 100 + sin(vremya * 0.03) * 15;
+            rect(0, volnaY1, 400, 40, 10);
+
+            var volnaY2 = 220 + cos(vremya * 0.02) * 12;
+            rect(0, volnaY2, 400, 35, 10);
+
+            var volnaY3 = 310 + sin(vremya * 0.04 + 1) * 18;
+            rect(0, volnaY3, 400, 45, 10);
+
+            if (sostoyanie === 1) {
+                fill(140, 230, 255, 25);
+                ellipse(korablX, korablY, 120, 120);
+                fill(140, 230, 255, 35);
+                ellipse(korablX, korablY, 60, 60);
+            }
+
+            popStyle();
+            vremya += 1;
+        }
+
+        void risuyMenu() {
+            risuyYarkiyOkean();
+
+            fill(255);
+            textAlign(CENTER, CENTER);
+            textSize(22);
+            text("СПАСИ ОКЕАН ОТ НЕФТИ!", 200, 100);
+
+            textSize(13);
+            fill(215, 240, 255);
+            text("Корабль плывет за твоим курсором.\nСобери жижу, но обходи маленькие красные рифы!\nПри аварии собранная жижа теряется.", 200, 170);
+
+            fill(46, 204, 113);
+            rect(knopkaX, knopkaY, knopkaW, knopkaH, 10);
+
+            fill(255);
+            textSize(16);
+            text("ПОЕХАЛИ!", knopkaX + knopkaW/2, knopkaY + knopkaH/2);
+        }
+
+        void risuyKrasiviyKorabl(float x, float y, float ugol) {
+            pushMatrix();
+            translate(x, y);
+            rotate(ugol);
+
+            fill(240, 245, 250);
+            stroke(100, 130, 160);
+            strokeWeight(1.5);
+            beginShape();
+            vertex(25, 0);
+            vertex(5, -12);
+            vertex(-20, -12);
+            vertex(-25, -6);
+            vertex(-25, 6);
+            vertex(-20, 12);
+            vertex(5, 12);
+            endShape(CLOSE);
+
+            fill(210, 230, 245);
+            noStroke();
+            beginShape();
+            vertex(20, 0);
+            vertex(4, -9);
+            vertex(-18, -9);
+            vertex(-22, -4);
+            vertex(-22, 4);
+            vertex(-18, 9);
+            vertex(4, 9);
+            endShape(CLOSE);
+
+            fill(26, 188, 156);
+            rect(-10, -7, 16, 14, 2);
+
+            fill(52, 152, 219);
+            rect(3, -5, 3, 10);
+
+            fill(231, 76, 60);
+            ellipse(-16, 0, 8, 8);
+            fill(255);
+            ellipse(-16, 0, 4, 4);
+
+            popMatrix();
+        }
+
+        void risuyIgru() {
+            risuyYarkiyOkean();
+
+            var tselUgol = atan2(mouseY - korablY, mouseX - korablX);
+
+            korablUgol = lerp(korablUgol, tselUgol, 0.1);
+            korablX = lerp(korablX, mouseX, 0.05);
+            korablY = lerp(korablY, mouseY, 0.05);
+
+            if (korablX < 25) { korablX = 25; }
+            if (korablX > 375) { korablX = 375; }
+            if (korablY < 25) { korablY = 25; }
+            if (korablY > 375) { korablY = 375; }
+
+            for (j = 0; j < vsegoRifov; j++) {
+                fill(231, 76, 60);
+                stroke(192, 57, 43);
+                strokeWeight(1.5);
+                triangle(
+                    rifX[j], rifY[j] - 8,
+                    rifX[j] - 6, rifY[j] + 6,
+                    rifX[j] + 6, rifY[j] + 6
+                );
+                noStroke();
+
+                var rasstoyanieDoRifa = dist(korablX, korablY, rifX[j], rifY[j]);
+                if (rasstoyanieDoRifa < (15 + rifRazmer/2)) {
+                    sobranoNefti = 0;
+                    korablX = 200;
+                    korablY = 200;
+                    for (i = 0; i < vsegoNefti; i++) {
+                        pyatnaAktivno[i] = true;
+                    }
+                }
+            }
+
+            fill(20, 15, 15, 235);
+            for (i = 0; i < vsegoNefti; i++) {
+                if (pyatnaAktivno[i] === true) {
+                    ellipse(pyatnaX[i], pyatnaY[i], pyatnaRazmer[i], pyatnaRazmer[i]);
+
+                    var rasstoyanieDoNefti = dist(korablX, korablY, pyatnaX[i], pyatnaY[i]);
+                    if (rasstoyanieDoNefti < (20 + pyatnaRazmer[i]/2)) {
+                        pyatnaAktivno[i] = false;
+                        sobranoNefti += 1;
+                    }
+                }
+            }
+
+            risuyKrasiviyKorabl(korablX, korablY, korablUgol);
+
+            fill(255);
+            textAlign(LEFT, TOP);
+            textSize(15);
+            text("Собрано жижи: " + sobranoNefti + " из " + vsegoNefti, 15, 15);
+
+            if (sobranoNefti === vsegoNefti) {
+                sostoyanie = 2;
+            }
+        }
+
+        void risuyPobedu() {
+            risuyYarkiyOkean();
+
+            fill(46, 204, 113);
+            textAlign(CENTER, CENTER);
+            textSize(24);
+            text("ТЫ ПОМОГ ОКЕАНУ!", 200, 130);
+
+            fill(255);
+            textSize(14);
+            text("Рифы пройдены. Капитан!", 200, 180);
+
+            fill(52, 152, 219);
+            rect(knopkaX, knopkaY, knopkaW, knopkaH, 10);
+
+            fill(255);
+            textSize(15);
+            text("ЕЩЕ РАЗОК", knopkaX + knopkaW/2, knopkaY + knopkaH/2);
+        }
+
+        void draw() {
+            if (sostoyanie === 0) {
+                risuyMenu();
+            } else if (sostoyanie === 1) {
+                risuyIgru();
+            } else if (sostoyanie === 2) {
+                risuyPobedu();
+            }
+        }
+
+        void mousePressed() {
+            if (sostoyanie === 0 || sostoyanie === 2) {
+                if (mouseX > knopkaX && mouseX < knopkaX + knopkaW &&
+                    mouseY > knopkaY && mouseY < knopkaY + knopkaH) {
+                    nacheloIgri();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
